@@ -1,0 +1,99 @@
+Student.cs
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+public class Student
+{
+    public string Name { get; set; }
+    public List<int> HomeworkGrades { get; set; } = new();
+    public List<int> ExamGrades { get; set; } = new();
+
+    public Student(string name, List<int> hw, List<int> exams)
+    {
+        Name = name;
+        HomeworkGrades = hw;
+        ExamGrades = exams;
+    }
+
+    public double GetAverageGrade()
+    {
+        var all = HomeworkGrades.Concat(ExamGrades).ToList();
+        return all.Count > 0 ? all.Average() : 0;
+    }
+
+    public int GetGradesSum() => HomeworkGrades.Sum() + ExamGrades.Sum();
+
+    public override string ToString()
+    {
+        return $"{Name,-12} | HW: {string.Join(",", HomeworkGrades)} | EX: {string.Join(",", ExamGrades)} | Avg = {GetAverageGrade():0.00} | Sum = {GetGradesSum()}";
+    }
+}
+Group.cs
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+public class Group
+{
+    public List<Student> Students { get; set; } = new();
+
+    public delegate bool StudentFilter(Student s);
+
+    public List<Student> FilterStudents(StudentFilter filter)
+        => Students.Where(s => filter(s)).ToList();
+}
+anaible.cs
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+class Program
+{
+    static void Main()
+    {
+        Group group = new Group
+        {
+            Students = new List<Student>
+            {
+                new Student("Борис", new(){10,9,10}, new(){10,9}),
+                new Student("Андрей", new(){7,8}, new(){6,7}),
+                new Student("Богдан", new(){10,10,11}, new(){12}),
+                new Student("Сергей", new List<int>(), new(){5,6}),  
+                new Student("Виктория", new(){2,2,3}, new(){2,4}),  
+                new Student("Ольга", new(){8,8,8,8}, new(){8,8}),
+                new Student("Мария", new(){5,6,7}, new(){7,8,6})
+            }
+        };
+
+        double groupAvg = group.Students.Average(s => s.GetAverageGrade());
+
+        void Print(string title, List<Student> list)
+        {
+            Console.WriteLine($"\n=== {title} ===");
+            list.ForEach(s => Console.WriteLine(s));
+        }
+
+        Print("Отличники", group.FilterStudents(s => s.GetAverageGrade() >= 10));
+
+        Print("Имя начинается с 'Б'", group.FilterStudents(s => s.Name.StartsWith("Б")));
+
+        Print("Имеют двойку за экзамен", group.FilterStudents(s => s.ExamGrades.Contains(2)));
+
+        Print("Без оценок за ДЗ", group.FilterStudents(s => s.HomeworkGrades.Count == 0));
+
+        Print("Средний выше группы", group.FilterStudents(s => s.GetAverageGrade() > groupAvg));
+
+        Print("Имя длиннее 5 символов", group.FilterStudents(s => s.Name.Length > 5));
+
+        Print("Одинаковые оценки за ДЗ",
+            group.FilterStudents(s => group.Students.Any(o => o != s &&
+                !s.HomeworkGrades.Except(o.HomeworkGrades).Any() &&
+                !o.HomeworkGrades.Except(s.HomeworkGrades).Any())));
+
+        Print("Четное количество всех оценок",
+            group.FilterStudents(s => (s.HomeworkGrades.Count + s.ExamGrades.Count) % 2 == 0));
+
+        Print("Сумма всех оценок > 50", group.FilterStudents(s => s.GetGradesSum() > 50));
+    }
+}
